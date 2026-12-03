@@ -1,0 +1,62 @@
+import order from "../images/reparo/order.webp";
+import orderDark from "../images/reparo/order-dark.webp";
+import lookupPhone from "../images/reparo/lookup-phone.webp";
+import lookupPhoneDark from "../images/reparo/lookup-phone-dark.webp";
+import report from "../images/reparo/report.webp";
+import reportDark from "../images/reparo/report-dark.webp";
+
+## Context
+
+Reparo runs the service orders of a device repair shop: intake, diagnosis, the quote the customer accepts or turns down, the repair, payment and pickup, with a record of who did what. Customers follow their device from the home page with the order code and a PIN printed on their receipt, with no account.
+
+I built it alone and from scratch to work in depth with Microsoft's stack: ASP.NET Core MVC, SQL Server and IIS. The shop is fictional and all the demo data is made up.
+
+## What I did
+
+- **The shop's area in MVC:** dashboard, orders, customers, reports and users, with two roles (admin and technicians). Each order shows its next step and only allows valid transitions.
+- **Accounts in Razor Pages** with ASP.NET Core Identity: lockout after failed attempts, and sessions that end within a minute when someone is deactivated.
+- **The public lookup with a PIN:** the PIN is stored hashed, apart from the order, behind an attempt limit counted in the database.
+- **Reports with every kind of SQL query** a shop would need, each with a "View SQL" button that shows what ran.
+- **IIS publishing** with two PowerShell scripts, and a live demo on free IIS hosting.
+- **Dark mode, a phone-ready layout and printable receipts**, with no Bootstrap JS or jQuery: htmx for navigation and a little JavaScript of my own.
+
+<FigurePair
+  wide={{ src: order, dark: orderDark, alt: "An order in Reparo, in Spanish: a phone ready for pickup, the progress line, the pending payment, the diagnosis and the declined quote." }}
+  narrow={{ src: lookupPhone, dark: lookupPhoneDark, alt: "The public lookup on a phone, in Spanish: the customer sees the order waiting for approval, its progress and the quote." }}
+  caption="An order in the shop's area, and the lookup a customer runs from a phone with the code and the PIN. Made-up data."
+/>
+
+## Result
+
+- **Reparo is online** at reparo.runasp.net with sample data: about 200 orders over six months, staff and payments.
+- **164 automated tests** run on every push: the domain, the database against a real SQL Server, each report with known data, HTTP, and every screen opening with orders in every state.
+- CI starts SQL Server 2025 on Linux for the tests and builds the package that gets published on Windows.
+
+## What I took from it
+
+I came from TypeScript and PostgreSQL. ASP.NET Core ships much of what other stacks make you assemble by hand (identity, anti-forgery, model validation, migrations), and that left me the time for what makes a system like this good: the business rules and the queries that answer the shop's real questions.
+
+## Technical decisions
+
+### Every kind of query, on a screen someone would use
+
+The system uses INNER, LEFT and RIGHT JOIN; GROUP BY with HAVING; subqueries in WHERE and correlated ones; EXISTS and NOT EXISTS; UNION and UNION ALL; window functions (ROW_NUMBER, LAG, PERCENTILE_CONT, SUM OVER); a recursive CTE for the chain of warranty returns; a view with each order's balance; and a stored procedure with an OUTPUT parameter that anonymizes inactive customers, written with Costa Rica's data protection law in mind. None is there for show: each answers a question the shop has and has its own test with known data. Hand-written SQL is always parameterized.
+
+<Figure
+  image={{ src: report, dark: reportDark, alt: "Reparo's cash report, in Spanish: each day's payments with a running total and, below, the SQL that computes it with a CTE, GENERATE_SERIES and SUM() OVER." }}
+  caption="The cash report and its View SQL button: days with no payments come out as zero thanks to GENERATE_SERIES."
+/>
+
+### Rules the database defends
+
+The important rules also live in SQL Server: CHECK constraints (payments above zero, quantities within a range, valid values for each list) and foreign keys, so a bug in the code cannot store impossible data. Concurrency is optimistic with `rowversion`: if two people edit the same order, the second gets a warning instead of overwriting the change. Taking in a device creates the customer, the order and the PIN in one transaction, all or nothing.
+
+### A PIN that cannot be guessed in parallel
+
+The first attempt limit could be bypassed by sending many requests at once: they all read the same counter before any of them raised it. Now the attempt is counted with an atomic `UPDATE` before the PIN is compared, and a test sends 20 attempts in parallel to prove the lock holds. A per-IP rate limit sits on top.
+
+### The rest
+
+- **Security:** a content security policy with no inline scripts or styles, HSTS, anti-forgery on every form, and Data Protection keys stored in the database so sessions survive a restart.
+- **IIS publishing:** the setup script creates the site, an app pool with its own identity and passwordless access to SQL Server; the publish script backs up the database, applies the migrations, gives the app only the permissions it needs (never `db_owner`), checks `/health` and rolls back to the previous version if something fails.
+- **Tests:** xUnit v3 with `WebApplicationFactory`; the integration tests create a temporary database from the migrations and drop it at the end, and a fake clock pins the report dates.

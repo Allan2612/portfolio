@@ -1,0 +1,62 @@
+import order from "../images/reparo/order.webp";
+import orderDark from "../images/reparo/order-dark.webp";
+import lookupPhone from "../images/reparo/lookup-phone.webp";
+import lookupPhoneDark from "../images/reparo/lookup-phone-dark.webp";
+import report from "../images/reparo/report.webp";
+import reportDark from "../images/reparo/report-dark.webp";
+
+## Contexto
+
+Reparo lleva las órdenes de servicio de un taller de reparación de equipos: la recepción, el diagnóstico, la cotización que el cliente aprueba o rechaza, la reparación, el cobro y la entrega, con el historial de quién hizo qué. El cliente sigue su equipo desde la página de inicio con el código de la orden y un PIN impreso en su comprobante, sin crear una cuenta.
+
+Lo hice solo y desde cero para trabajar a fondo con el stack de Microsoft: ASP.NET Core MVC, SQL Server e IIS. El taller es ficticio y todos los datos de la demo son inventados.
+
+## Qué hice
+
+- **El área del taller en MVC:** panel, órdenes, clientes, reportes y usuarios, con dos roles (administración y técnicos). Cada orden muestra el siguiente paso que le toca y solo permite las transiciones válidas.
+- **Las cuentas en Razor Pages**, con ASP.NET Core Identity: bloqueo tras intentos fallidos y sesiones que se cierran en menos de un minuto cuando se desactiva a una persona.
+- **La consulta pública con PIN:** el PIN se guarda con hash, separado de la orden, y un límite de intentos que se cuenta en la base de datos.
+- **Reportes con cada tipo de consulta SQL** que un taller necesitaría, cada uno con un botón "Ver SQL" que muestra lo que se ejecutó.
+- **Publicación en IIS** con dos scripts de PowerShell, y una demo en vivo en un hosting IIS gratuito.
+- **Modo oscuro, diseño adaptable al celular y comprobantes para imprimir**, sin Bootstrap JS ni jQuery: htmx para la navegación y un poco de JavaScript propio.
+
+<FigurePair
+  wide={{ src: order, dark: orderDark, alt: "Detalle de una orden en Reparo: un celular listo para retirar, la línea de avance, el cobro pendiente, el diagnóstico y la cotización rechazada." }}
+  narrow={{ src: lookupPhone, dark: lookupPhoneDark, alt: "Consulta pública en un celular: el cliente ve su orden esperando aprobación, el avance y la cotización." }}
+  caption="Una orden en el área del taller y la consulta que el cliente hace desde el celular con el código y el PIN. Datos inventados."
+/>
+
+## Resultado
+
+- **Reparo está en línea** en reparo.runasp.net, con datos de ejemplo: unas 200 órdenes de seis meses, personal y pagos.
+- **164 pruebas automatizadas** que corren en cada push: el dominio, la base contra un SQL Server real, cada reporte con datos conocidos, HTTP y que cada pantalla abra con órdenes en todos los estados.
+- La integración continua levanta SQL Server 2025 en Linux para las pruebas y genera en Windows el paquete que se publica.
+
+## Qué me llevo
+
+Venía de TypeScript y PostgreSQL. ASP.NET Core trae resuelto mucho de lo que en otros stacks se arma a mano (identidad, antifalsificación, validación de modelos, migraciones), y eso me dejó el tiempo para lo que hace bueno a un sistema así: las reglas del negocio y las consultas que responden preguntas reales del taller.
+
+## Decisiones técnicas
+
+### Cada tipo de consulta, en una pantalla que se usaría
+
+El sistema usa INNER, LEFT y RIGHT JOIN; GROUP BY con HAVING; subconsultas en WHERE y correlacionadas; EXISTS y NOT EXISTS; UNION y UNION ALL; funciones de ventana (ROW_NUMBER, LAG, PERCENTILE_CONT, SUM OVER); un CTE recursivo para la cadena de reingresos por garantía; una vista con el saldo de cada orden y un procedimiento almacenado con parámetro OUTPUT que anonimiza clientes inactivos, pensado para la ley costarricense de protección de datos. Ninguna está de adorno: cada una responde una pregunta del taller y tiene su prueba con datos conocidos. El SQL escrito a mano va siempre parametrizado.
+
+<Figure
+  image={{ src: report, dark: reportDark, alt: "Reporte de caja de Reparo: los pagos de cada día con su acumulado y, debajo, el SQL que lo calcula con un CTE, GENERATE_SERIES y SUM() OVER." }}
+  caption="El reporte de caja y su botón Ver SQL: los días sin pagos salen en cero gracias a GENERATE_SERIES."
+/>
+
+### Reglas que la base defiende
+
+Las reglas importantes también viven en SQL Server: restricciones CHECK (pagos mayores que cero, cantidades dentro de un rango, valores válidos en cada lista) y claves foráneas, así que un error en el código no deja datos imposibles. La concurrencia es optimista con `rowversion`: si dos personas editan la misma orden, la segunda recibe un aviso en lugar de pisar el cambio. La recepción de un equipo crea el cliente, la orden y el PIN en una transacción, todo o nada.
+
+### Un PIN que no se puede adivinar en paralelo
+
+El primer límite de intentos se podía saltar mandando muchas peticiones a la vez: todas leían el mismo contador antes de que alguna lo subiera. Ahora el intento se cuenta con un `UPDATE` atómico antes de comparar el PIN, y una prueba manda 20 intentos en paralelo para demostrar que el bloqueo se cumple. Encima va un límite por IP.
+
+### Lo demás
+
+- **Seguridad:** política de seguridad de contenido sin scripts ni estilos en línea, HSTS, antifalsificación en todos los formularios y claves de Data Protection guardadas en la base para que las sesiones sobrevivan a un reinicio.
+- **Publicación en IIS:** el script de instalación crea el sitio, el grupo de aplicaciones con identidad propia y el acceso a SQL Server sin contraseña; el de publicación respalda la base, aplica las migraciones, le da a la app solo los permisos que necesita (nunca `db_owner`), comprueba `/health` y vuelve a la versión anterior si algo falla.
+- **Pruebas:** xUnit v3 con `WebApplicationFactory`; las de integración crean una base temporal desde las migraciones y la borran al terminar, y un reloj falso fija las fechas de los reportes.
