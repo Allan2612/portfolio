@@ -14,6 +14,10 @@ import AgujaEs from "./projects/aguja-de-oro.es.mdx";
 import InvoicingEn from "./projects/e-invoicing.en.mdx";
 import InvoicingEs from "./projects/e-invoicing.es.mdx";
 import mikuPanel from "./images/miku/panel.webp";
+import reparoPanel from "./images/reparo/panel.webp";
+import reparoPanelDark from "./images/reparo/panel-dark.webp";
+import ReparoEn from "./projects/reparo.en.mdx";
+import ReparoEs from "./projects/reparo.es.mdx";
 import MikuEn from "./projects/miku.en.mdx";
 import MikuEs from "./projects/miku.es.mdx";
 import ruticaWelcome from "./images/rutica/welcome.webp";
@@ -253,6 +257,55 @@ export const projects: Project[] = [
       },
     },
     body: { en: MikuEn, es: MikuEs },
+  },
+  {
+    slug: "reparo",
+    ogShot: { en: "reparo.jpg", es: "reparo.jpg" },
+    kind: "live",
+    start: "2026-12",
+    end: null,
+    stack: ["C#", ".NET 10", "ASP.NET Core MVC", "Razor Pages", "ASP.NET Core Identity", "EF Core 10", "SQL Server 2025", "htmx", "xUnit v3", "GitHub Actions", "IIS"],
+    cardStack: ["ASP.NET Core MVC", "EF Core", "SQL Server", "IIS"],
+    links: { live: "https://reparo.runasp.net", repo: "https://github.com/Allan2612/reparo" },
+    cover: {
+      en: { src: reparoPanel, dark: reparoPanelDark, alt: "Reparo's dashboard, in Spanish: orders ready to collect, waiting for the customer and stalled, the shop's flow by status, 14 days of takings and the latest activity. Made-up data." },
+      es: { src: reparoPanel, dark: reparoPanelDark, alt: "Panel de Reparo: órdenes listas para cobrar, esperando al cliente y estancadas, el flujo del taller por estado, la caja de 14 días y el movimiento reciente. Datos inventados." },
+    },
+    thumb: {
+      src: reparoPanel,
+      dark: reparoPanelDark,
+      alt: {
+        en: "Reparo's dashboard, in Spanish: the shop's open orders by status, 14 days of takings and the latest activity.",
+        es: "Panel de Reparo: las órdenes abiertas del taller por estado, la caja de 14 días y el movimiento reciente.",
+      },
+    },
+    text: {
+      en: {
+        title: "Reparo",
+        summary: "Service orders for a device repair shop, built alone with ASP.NET Core MVC and SQL Server, published on IIS with a live demo.",
+        role: "Personal project",
+        team: "Solo",
+        keyPoints: [
+          "ASP.NET Core MVC on .NET 10, EF Core and SQL Server, published on IIS",
+          "Reports with every kind of SQL query, from LEFT JOIN to a recursive CTE",
+          "164 tests, including a real SQL Server and 20 parallel PIN attempts",
+        ],
+        highlight: { value: "164", label: "automated tests: domain, real SQL Server, HTTP and every screen" },
+      },
+      es: {
+        title: "Reparo",
+        summary: "Órdenes de servicio para un taller de reparación de equipos, hecho solo con ASP.NET Core MVC y SQL Server, publicado en IIS con una demo en vivo.",
+        role: "Proyecto personal",
+        team: "Individual",
+        keyPoints: [
+          "ASP.NET Core MVC en .NET 10, EF Core y SQL Server, publicado en IIS",
+          "Reportes con cada tipo de consulta SQL, del LEFT JOIN al CTE recursivo",
+          "164 pruebas, incluidas las de SQL Server real y 20 intentos de PIN en paralelo",
+        ],
+        highlight: { value: "164", label: "pruebas automatizadas: dominio, SQL Server real, HTTP y cada pantalla" },
+      },
+    },
+    body: { en: ReparoEn, es: ReparoEs },
   },
   {
     slug: "modular-erp",

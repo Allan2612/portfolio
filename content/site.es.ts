@@ -107,13 +107,13 @@ const site: SiteCopy = {
     ],
     stackHeading: "Tecnologías",
     stack: [
-      { label: "Lenguajes", items: "TypeScript, JavaScript, Python, SQL, HTML/CSS, C, C++; Java (cursos)" },
+      { label: "Lenguajes", items: "TypeScript, JavaScript, Python, C#, SQL, HTML/CSS, C, C++; Java (cursos)" },
       { label: "Frontend y móvil", items: "React, Next.js, React Native, Expo, Tailwind CSS, shadcn/ui" },
-      { label: "Backend", items: "NestJS, Node.js, FastAPI, API REST, Odoo" },
-      { label: "Datos", items: "PostgreSQL, Prisma, Drizzle, Supabase, Firebase; Oracle (cursos)" },
+      { label: "Backend", items: "NestJS, Node.js, ASP.NET Core, FastAPI, API REST, Odoo" },
+      { label: "Datos", items: "PostgreSQL, SQL Server, Prisma, Drizzle, EF Core, Supabase, Firebase; Oracle (cursos)" },
       {
         label: "DevOps y calidad",
-        items: "Git, GitHub Actions, Docker, Vitest, Playwright, Linux (Debian/Ubuntu), Nginx, DigitalOcean, Vercel",
+        items: "Git, GitHub Actions, Docker, Vitest, Playwright, Linux (Debian/Ubuntu), Nginx, IIS, DigitalOcean, Vercel",
       },
       { label: "Prácticas", items: "TDD, Scrum (sprints semanales), puertos y adaptadores, revisiones de seguridad, integración de LLM" },
     ],
@@ -195,6 +195,13 @@ const site: SiteCopy = {
     projectsHeading: "Proyectos",
     projects: [
       {
+        name: "Reparo",
+        stack: "ASP.NET Core MVC, EF Core, SQL Server, IIS",
+        note: "Proyecto individual",
+        text: "Órdenes de servicio para un taller: consulta pública por PIN, reportes con todo tipo de consulta SQL y 164 pruebas.",
+        href: "https://reparo.runasp.net",
+      },
+      {
         name: "Miku Assistant",
         stack: "Tauri, TypeScript, Python asyncio, Whisper, Gemini",
         note: "Código abierto (MIT)",
@@ -207,13 +214,6 @@ const site: SiteCopy = {
         note: "Proyecto de curso, en pareja",
         text: "Aplicación móvil de comercios, eventos y promociones cercanas, desarrollada con otro estudiante.",
         href: "https://rutica.avt.codes",
-      },
-      {
-        name: "PlanTica",
-        stack: "Expo, TensorFlow.js, FastAPI, Firebase",
-        note: "Proyecto individual",
-        text: "Identificación de plantas por foto: filtro previo en el celular y un LLM de visión detrás de un backend propio.",
-        href: "https://github.com/Allan2612/plantApp",
       },
       {
         name: "Quimera",
