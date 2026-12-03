@@ -105,13 +105,13 @@ const site = {
     ],
     stackHeading: "Stack",
     stack: [
-      { label: "Programming", items: "TypeScript, JavaScript, Python, SQL, HTML/CSS, C, C++; Java (coursework)" },
+      { label: "Programming", items: "TypeScript, JavaScript, Python, C#, SQL, HTML/CSS, C, C++; Java (coursework)" },
       { label: "Frontend & mobile", items: "React, Next.js, React Native, Expo, Tailwind CSS, shadcn/ui" },
-      { label: "Backend", items: "NestJS, Node.js, FastAPI, REST APIs, Odoo" },
-      { label: "Data", items: "PostgreSQL, Prisma, Drizzle, Supabase, Firebase; Oracle (coursework)" },
+      { label: "Backend", items: "NestJS, Node.js, ASP.NET Core, FastAPI, REST APIs, Odoo" },
+      { label: "Data", items: "PostgreSQL, SQL Server, Prisma, Drizzle, EF Core, Supabase, Firebase; Oracle (coursework)" },
       {
         label: "DevOps & quality",
-        items: "Git, GitHub Actions, Docker, Vitest, Playwright, Linux (Debian/Ubuntu), Nginx, DigitalOcean, Vercel",
+        items: "Git, GitHub Actions, Docker, Vitest, Playwright, Linux (Debian/Ubuntu), Nginx, IIS, DigitalOcean, Vercel",
       },
       { label: "Practices", items: "TDD, Scrum (weekly sprints), ports and adapters, security reviews, LLM integration" },
     ],
@@ -193,6 +193,13 @@ const site = {
     projectsHeading: "Projects",
     projects: [
       {
+        name: "Reparo",
+        stack: "ASP.NET Core MVC, EF Core, SQL Server, IIS",
+        note: "Solo project",
+        text: "Service orders for a repair shop: public PIN lookup, reports using every kind of SQL query, and 164 tests.",
+        href: "https://reparo.runasp.net",
+      },
+      {
         name: "Miku Assistant",
         stack: "Tauri, TypeScript, Python asyncio, Whisper, Gemini",
         note: "Open source (MIT)",
@@ -205,13 +212,6 @@ const site = {
         note: "Course project, pair work",
         text: "Mobile app for nearby businesses, events and deals, co-developed with another student.",
         href: "https://rutica.avt.codes",
-      },
-      {
-        name: "PlanTica",
-        stack: "Expo, TensorFlow.js, FastAPI, Firebase",
-        note: "Solo project",
-        text: "Plant identification from a photo: on-device pre-check plus a hosted vision LLM behind a custom FastAPI backend.",
-        href: "https://github.com/Allan2612/plantApp",
       },
       {
         name: "Quimera",
