@@ -4,6 +4,7 @@ import { STIX_Two_Text } from "next/font/google";
 import { getSite, isLocale, locales, ogLocale, otherLocale } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
 import { themeScript } from "@/lib/theme";
+import { KeepPlace } from "@/components/keep-place";
 import { Lightbox } from "@/components/lightbox";
 import { Motion } from "@/components/motion";
 import "../globals.css";
@@ -60,6 +61,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body>
         {children}
         <Motion />
+        <KeepPlace />
         {isLocale(locale) && <Lightbox close={getSite(locale).nav.close} zoom={getSite(locale).nav.zoom} />}
         <Analytics />
       </body>
