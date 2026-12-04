@@ -269,6 +269,36 @@ test.describe("with motion on", () => {
     expect(errors).toEqual([]);
   });
 
+  test("numbers below the screen count up when they scroll in", async ({ page }) => {
+    // A full load, and a client-side return to the home page (Motion may mark the block before or after CountUp mounts).
+    for (const open of [
+      () => page.goto("/en"),
+      async () => {
+        await page.goto("/en/projects/reparo");
+        await expect(page.locator("[data-reveal].pending").first()).toBeAttached();
+        await page.locator("header .wordmark").click();
+        await expect(page).toHaveURL("/en");
+      },
+    ]) {
+      await open();
+      const tile = page.locator(".tile-value").first();
+      await expect(tile.locator("xpath=ancestor::*[@data-reveal][1]")).toHaveClass(/pending/);
+      const final = Number(await tile.textContent());
+      // Every number the tile shows on the way, recorded in the page (polling from here can miss a 1.1 s count).
+      const shown = await tile.evaluateHandle((el) => {
+        const seen: number[] = [];
+        new MutationObserver(() => seen.push(Number(el.textContent))).observe(el, { childList: true, characterData: true, subtree: true });
+        return seen;
+      });
+      await tile.scrollIntoViewIfNeeded();
+      await expect.poll(() => shown.evaluate((seen) => seen.length)).toBeGreaterThan(3);
+      await expect.poll(() => shown.evaluate((seen) => seen.at(-1))).toBe(final);
+      const values = await shown.evaluate((seen) => seen);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
+      expect(Math.min(...values)).toBeLessThan(final);
+    }
+  });
+
   test("a page React had to rebuild is never left blank", async ({ page }) => {
     // Text changed before hydration makes React throw the server HTML away and build the page again; the
     // new nodes were hidden and nothing was watching them, so the page stayed empty.
