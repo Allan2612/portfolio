@@ -251,27 +251,94 @@ test.describe("with motion on", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
   test("the page still shows everything when its scripts never run", async ({ page }) => {
-    // html.js is set inline, so blocked bundles mean hidden blocks and no script to reveal them.
     await page.route((url) => url.pathname.endsWith(".js"), (route) => route.abort());
     await page.goto("/en");
-    await expect(page.locator("[data-reveal]").last()).toHaveCSS("opacity", "1", { timeout: 6000 });
+    await expect(page.locator("[data-reveal]").last()).toHaveCSS("opacity", "1");
     await expect(page.locator(".shutter").first()).not.toHaveCSS("clip-path", /100%/);
   });
-});
 
-test("switching language keeps the reader's place", async ({ page, isMobile }) => {
-  // On phones the header is not sticky: the switch is only reachable from the top of the page.
-  test.skip(isMobile, "the language switch is only reachable mid-page where the header is sticky");
-  for (const [from, to, fromId, toId] of [
-    ["/en", "/es", "experience-title", "experience-title"],
-    ["/es/projects/reparo", "/en/projects/reparo", "decisiones-tecnicas", "technical-decisions"],
-  ]) {
-    await page.goto(from);
-    // Hydrated: Motion marks <html> once its script runs.
-    await expect(page.locator("html.motion")).toBeAttached();
-    await page.locator(`#${fromId}`).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 40));
-    await page.locator(`.lang-switch a[href="${to}"]`).click();
-    await expect(page).toHaveURL(to);
-    await expect(page.locator(`#${toId}`)).toBeInViewport();
-  }
+  test("blocks below the screen wait, then show once scrolled to", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/en");
+    await expect(page.locator("[data-reveal].pending").first()).toBeAttached();
+    const last = page.locator("[data-reveal]").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toHaveCSS("opacity", "1");
+    // Nothing may touch React's text before it hydrates (the count-up once did, and React rebuilt the page).
+    expect(errors).toEqual([]);
+  });
+
+  test("numbers below the screen count up when they scroll in", async ({ page }) => {
+    // A full load, and a client-side return to the home page (Motion may mark the block before or after CountUp mounts).
+    for (const open of [
+      () => page.goto("/en"),
+      async () => {
+        await page.goto("/en/projects/reparo");
+        await expect(page.locator("[data-reveal].pending").first()).toBeAttached();
+        await page.locator("header .wordmark").click();
+        await expect(page).toHaveURL("/en");
+      },
+    ]) {
+      await open();
+      const tile = page.locator(".tile-value").first();
+      await expect(tile.locator("xpath=ancestor::*[@data-reveal][1]")).toHaveClass(/pending/);
+      const final = Number(await tile.textContent());
+      // Every number the tile shows on the way, recorded in the page (polling from here can miss a 1.1 s count).
+      const shown = await tile.evaluateHandle((el) => {
+        const seen: number[] = [];
+        new MutationObserver(() => seen.push(Number(el.textContent))).observe(el, { childList: true, characterData: true, subtree: true });
+        return seen;
+      });
+      await tile.scrollIntoViewIfNeeded();
+      await expect.poll(() => shown.evaluate((seen) => seen.length)).toBeGreaterThan(3);
+      await expect.poll(() => shown.evaluate((seen) => seen.at(-1))).toBe(final);
+      const values = await shown.evaluate((seen) => seen);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
+      expect(Math.min(...values)).toBeLessThan(final);
+    }
+  });
+
+  test("a page React had to rebuild is never left blank", async ({ page }) => {
+    // Text changed before hydration makes React throw the server HTML away and build the page again; the
+    // new nodes were hidden and nothing was watching them, so the page stayed empty.
+    await page.addInitScript(() => {
+      new MutationObserver((_, watch) => {
+        const label = document.querySelector(".proof-label");
+        if (!label) return;
+        label.textContent = "changed before hydration";
+        watch.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/en");
+    await expect.poll(() => errors.length).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    const blocks = page.locator("[data-reveal]");
+    for (let n = 0; n < (await blocks.count()); n++) {
+      await blocks.nth(n).scrollIntoViewIfNeeded();
+      await expect(blocks.nth(n)).toHaveCSS("opacity", "1");
+    }
+  });
+
+  test("switching language keeps the reader's place", async ({ page, isMobile }) => {
+    // On phones the header is not sticky: the switch is only reachable from the top of the page.
+    test.skip(isMobile, "the language switch is only reachable mid-page where the header is sticky");
+    for (const [from, to, fromId, toId] of [
+      ["/en", "/es", "experience-title", "experience-title"],
+      ["/es/projects/reparo", "/en/projects/reparo", "decisiones-tecnicas", "technical-decisions"],
+    ]) {
+      await page.goto(from);
+      // Hydrated: Motion has hidden the blocks below the screen (KeepPlace runs in the same commit).
+      await expect(page.locator("[data-reveal].pending").first()).toBeAttached();
+      // Instant: with motion on the page scrolls smoothly, and the click would land mid-scroll.
+      await page
+        .locator(`#${fromId}`)
+        .evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 40, behavior: "instant" }));
+      await page.locator(`.lang-switch a[href="${to}"]`).click();
+      await expect(page).toHaveURL(to);
+      await expect(page.locator(`#${toId}`)).toBeInViewport();
+    }
+  });
 });

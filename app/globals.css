@@ -673,8 +673,8 @@ footer a:hover {
 /* ---------- Motion ----------
    Signature: the name rises word by word from behind its baseline; the intro follows in order.
    Sections, project blocks and diagram steps arrive once as they scroll in (components/motion.tsx).
-   Anything that starts hidden requires html.js and no reduced-motion preference, so with JavaScript
-   off or "reduce motion" on, the page is simply complete. */
+   Nothing starts hidden in the HTML: the script hides only blocks still below the screen, and only with no
+   reduced-motion preference, so with JavaScript off, failing or slow the page is simply complete. */
 
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -691,13 +691,6 @@ footer a:hover {
 @keyframes mask-up {
   from {
     transform: translateY(105%);
-  }
-}
-@keyframes failsafe-show {
-  to {
-    opacity: 1;
-    transform: none;
-    clip-path: inset(0);
   }
 }
 
@@ -727,50 +720,41 @@ footer a:hover {
     animation-delay: calc(var(--i, 0) * 90ms + 200ms);
   }
 
-  .js [data-reveal] {
-    opacity: 0;
-    transform: translateY(1.5rem);
+  /* Only what components/motion.tsx marks .pending is hidden: blocks below the screen when it runs, until
+     they scroll in. Whatever the script never reaches (it failed or is late, React re-created the node,
+     the content arrived afterwards) is never hidden. */
+  [data-reveal] {
     transition:
       opacity 700ms var(--ease-out) calc(var(--i, 0) * 80ms),
       transform 900ms var(--ease-out) calc(var(--i, 0) * 80ms),
       scale 350ms var(--ease-out),
       background-color 200ms ease;
   }
-  .js [data-reveal].is-in {
-    opacity: 1;
-    transform: none;
+  [data-reveal].pending {
+    opacity: 0;
+    transform: translateY(1.5rem);
   }
 
   /* "Let's talk." rises from its mask once the closing block is in view. */
-  .js .closing [data-reveal] .mask-inner {
-    transform: translateY(105%);
+  .closing [data-reveal] .mask-inner {
     transition: transform 950ms var(--ease-out) 200ms;
   }
-  .js .closing [data-reveal].is-in .mask-inner {
-    transform: none;
+  .closing [data-reveal].pending .mask-inner {
+    transform: translateY(105%);
   }
 
   /* The TyT screenshot opens like a shutter and settles from a slight zoom. */
-  .js .shutter {
-    clip-path: inset(0 0 100% 0);
+  .shutter {
     transition: clip-path 1100ms var(--ease-in-out) 150ms;
   }
-  .js .shutter img {
-    transform: scale(1.1);
+  .shutter img {
     transition: transform 1500ms var(--ease-soft) 150ms;
   }
-  .js .is-in .shutter {
-    clip-path: inset(0);
+  .pending .shutter {
+    clip-path: inset(0 0 100% 0);
   }
-  .js .is-in .shutter img {
-    transform: none;
-  }
-
-  /* Failsafe: html.js is set before the scripts load, so if they never run (a browser older than
-     Next.js supports, a failed download) everything hidden above would stay hidden and the page would
-     look empty. Until components/motion.tsx sets html.motion, it all shows by itself after 2.5 s. */
-  .js:not(.motion) :is([data-reveal], .closing [data-reveal] .mask-inner, .shutter) {
-    animation: failsafe-show 600ms var(--ease-out) 2.5s forwards;
+  .pending .shutter img {
+    transform: scale(1.1);
   }
 
   /* Under the pointer: the arrow leads, the picture leans in a little. */
@@ -783,8 +767,7 @@ footer a:hover {
     .read-more:focus-visible .arrow {
       transform: translateX(0.3rem);
     }
-    .work-row:hover .shutter img,
-    .js .work-row.is-in:hover .shutter img {
+    .work-row:hover .shutter img {
       transform: scale(1.025);
       transition: transform 600ms var(--ease-soft);
     }
