@@ -16,6 +16,8 @@ export function Motion() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Turns off the CSS failsafe that shows hidden blocks when this script never runs.
+    document.documentElement.classList.add("motion");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const reveal = new IntersectionObserver(
