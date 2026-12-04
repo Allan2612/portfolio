@@ -3,11 +3,13 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+// Blocks already sorted into "on screen" or "hidden until it scrolls in", across routes.
+const seen = new WeakSet<Element>();
+
 /**
  * Page motion, re-armed on every route:
- * - [data-reveal] elements get .is-in once, when they scroll into view (the hidden state only applies
- *   under html.js with no reduced-motion preference, so content never depends on this running);
- * - [data-count] numbers count up once, from 0 to their own text;
+ * - [data-reveal] elements below the screen get .pending (hidden) and lose it once they scroll into view;
+ *   nothing is hidden before this runs, so content never depends on it running;
  * - header links to #sections get aria-current while that section is on screen, and so does the
  *   case-study index (.toc) for the section being read;
  * - html.past-intro is set once the page title has scrolled out of view.
@@ -16,22 +18,29 @@ export function Motion() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Turns off the CSS failsafe that shows hidden blocks when this script never runs.
-    document.documentElement.classList.add("motion");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const show = (el: Element) => {
+      el.classList.remove("pending");
+      reveal.unobserve(el);
+    };
     const reveal = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          e.target.classList.add("is-in");
-          reveal.unobserve(e.target);
-          if (!reduced) e.target.querySelectorAll<HTMLElement>("[data-count]").forEach(countUp);
-        }
-      },
+      (entries) => entries.forEach((e) => e.isIntersecting && show(e.target)),
       { rootMargin: "0px 0px -10% 0px", threshold: 0.08 },
     );
-    document.querySelectorAll("[data-reveal]").forEach((el) => reveal.observe(el));
+    // Hide only what is still below the screen, so nothing already seen blinks. Blocks this never reaches
+    // stay visible; blocks hidden on an earlier route are watched again.
+    for (const el of document.querySelectorAll("[data-reveal]")) {
+      if (!seen.has(el)) {
+        seen.add(el);
+        if (!reduced && el.getBoundingClientRect().top >= window.innerHeight) el.classList.add("pending");
+      }
+      if (el.classList.contains("pending")) reveal.observe(el);
+    }
+    // Backup for the observer: once a scroll ends, anything hidden that is on screen shows.
+    const sweep = () =>
+      document.querySelectorAll(".pending").forEach((el) => el.getBoundingClientRect().top < window.innerHeight && show(el));
+    window.addEventListener("scrollend", sweep);
 
     const links = new Map<string, HTMLAnchorElement>();
     document.querySelectorAll<HTMLAnchorElement>('header nav a[href*="#"]').forEach((a) => {
@@ -79,6 +88,7 @@ export function Motion() {
 
     return () => {
       reveal.disconnect();
+      window.removeEventListener("scrollend", sweep);
       spy.disconnect();
       tocSpy.disconnect();
       past.disconnect();
@@ -87,18 +97,4 @@ export function Motion() {
   }, [pathname]);
 
   return null;
-}
-
-function countUp(el: HTMLElement) {
-  const target = Number(el.dataset.count);
-  if (!Number.isFinite(target)) return;
-  const start = performance.now();
-  const duration = 1100;
-  const step = (now: number) => {
-    const t = Math.min(1, (now - start) / duration);
-    // easeOutCubic: fast start, gentle landing on the real number.
-    el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
 }
