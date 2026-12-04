@@ -693,6 +693,13 @@ footer a:hover {
     transform: translateY(105%);
   }
 }
+@keyframes failsafe-show {
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
 
 /* A word inside its own clipping box; the padding pair keeps descenders (g, y) from being cut. */
 .mask {
@@ -757,6 +764,13 @@ footer a:hover {
   }
   .js .is-in .shutter img {
     transform: none;
+  }
+
+  /* Failsafe: html.js is set before the scripts load, so if they never run (a browser older than
+     Next.js supports, a failed download) everything hidden above would stay hidden and the page would
+     look empty. Until components/motion.tsx sets html.motion, it all shows by itself after 2.5 s. */
+  .js:not(.motion) :is([data-reveal], .closing [data-reveal] .mask-inner, .shutter) {
+    animation: failsafe-show 600ms var(--ease-out) 2.5s forwards;
   }
 
   /* Under the pointer: the arrow leads, the picture leans in a little. */

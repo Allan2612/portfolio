@@ -246,3 +246,32 @@ test("a screenshot opens full screen, zooms to full size and closes", async ({ p
   await expect(viewer).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test.describe("with motion on", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("the page still shows everything when its scripts never run", async ({ page }) => {
+    // html.js is set inline, so blocked bundles mean hidden blocks and no script to reveal them.
+    await page.route((url) => url.pathname.endsWith(".js"), (route) => route.abort());
+    await page.goto("/en");
+    await expect(page.locator("[data-reveal]").last()).toHaveCSS("opacity", "1", { timeout: 6000 });
+    await expect(page.locator(".shutter").first()).not.toHaveCSS("clip-path", /100%/);
+  });
+});
+
+test("switching language keeps the reader's place", async ({ page, isMobile }) => {
+  // On phones the header is not sticky: the switch is only reachable from the top of the page.
+  test.skip(isMobile, "the language switch is only reachable mid-page where the header is sticky");
+  for (const [from, to, fromId, toId] of [
+    ["/en", "/es", "experience-title", "experience-title"],
+    ["/es/projects/reparo", "/en/projects/reparo", "decisiones-tecnicas", "technical-decisions"],
+  ]) {
+    await page.goto(from);
+    // Hydrated: Motion marks <html> once its script runs.
+    await expect(page.locator("html.motion")).toBeAttached();
+    await page.locator(`#${fromId}`).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 40));
+    await page.locator(`.lang-switch a[href="${to}"]`).click();
+    await expect(page).toHaveURL(to);
+    await expect(page.locator(`#${toId}`)).toBeInViewport();
+  }
+});
