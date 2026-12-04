@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { type CSSProperties, Fragment } from "react";
 import { Footer, Header } from "@/components/chrome";
 import { CopyEmail } from "@/components/copy-email";
+import { CountUp } from "@/components/count-up";
 import { JsonLd, person } from "@/components/json-ld";
 import { LocalTime } from "@/components/local-time";
 import { TechChip } from "@/components/tech-chip";
@@ -81,9 +82,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <ul className="proof" data-reveal style={i(2)}>
             {site.hero.proof.map((p) => (
               <li key={p.label}>
-                <span className="proof-value" data-count={p.value}>
-                  {p.value}
-                </span>
+                <CountUp className="proof-value" value={p.value} />
                 <span className="proof-label">{p.label}</span>
               </li>
             ))}
@@ -98,7 +97,6 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
             {projects.map((p) => {
               const t = p.text[locale];
               const href = `/${locale}/projects/${p.slug}`;
-              const countable = /^\d+$/.test(t.highlight.value);
               return (
                 <li key={p.slug} className="work-row" data-reveal>
                   <div className="work-text">
@@ -147,9 +145,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                       </span>
                     ) : (
                       <span className="tile">
-                        <span className="tile-value" data-count={countable ? t.highlight.value : undefined}>
-                          {t.highlight.value}
-                        </span>
+                        <CountUp className="tile-value" value={t.highlight.value} />
                         <span className="tile-label">{t.highlight.label}</span>
                       </span>
                     )}
